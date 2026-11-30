@@ -1,0 +1,28 @@
+{
+  "name": "lab6",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/kimotoben-cloud/lab6#readme",
+  "bugs": {
+    "url": "https://github.com/kimotoben-cloud/lab6/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kimotoben-cloud/lab6.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js",
+    "dev": "node --watch main.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "nodemon": "^3.1.14",
+    "pg-promise": "^12.9.0"
+  }
+}
