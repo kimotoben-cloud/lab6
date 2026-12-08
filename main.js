@@ -1,14 +1,22 @@
-﻿import express from 'express';
+﻿import fs from 'node:fs';
+import express from 'express';
+import swaggerUi from 'swagger-ui-express';
+import YAML from 'yaml';
 import db from './database.js';
 import router from './router.js';
 import redirectRouter from './redirect.js';
 
 const PORT = Number(process.env.PORT);
 
+const spec = YAML.parse(
+	fs.readFileSync('./openapi.yaml', 'utf8')
+);
+
 const app = express();
 
 app.use(express.json());
 
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
 app.use('/api/links', router);
 app.use('/r', redirectRouter);
 
@@ -24,7 +32,7 @@ app.get('/health', async (req, res) => {
 	}
 });
 
-
+// Невідомий маршрут
 app.use((req, res) => {
 	res.status(404).json({
 		error: 'NOT_FOUND',
@@ -32,7 +40,7 @@ app.use((req, res) => {
 	});
 });
 
-
+// Глобальний обробник помилок (в т.ч. кривий JSON)
 app.use((err, req, res, next) => {
 	if (err.type === 'entity.parse.failed') {
 		return res.status(400).json({
@@ -48,5 +56,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-	console.log(`Server is listening on port ${PORT}`);
+	console.log(`Server is listening on port ${PORT}, docs: /docs`);
 });
