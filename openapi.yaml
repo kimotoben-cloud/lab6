@@ -1,0 +1,231 @@
+openapi: 3.1.0
+info:
+  title: URL Shortener API
+  version: 1.0.0
+  license:
+    name: MIT
+    identifier: MIT
+
+servers:
+  - url: http://localhost:3000
+
+security: []
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Перевірка стану сервера і БД
+      responses:
+        '200':
+          description: Все працює
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    examples:
+                      - ok
+        '503':
+          description: База недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/links:
+    post:
+      operationId: createLink
+      summary: Створити коротке посилання
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [original_url]
+              properties:
+                original_url:
+                  type: string
+                  examples:
+                    - https://youtube.com/watch?v=dQw4w9WgXcQ
+                alias:
+                  type: string
+                  examples:
+                    - rick
+      responses:
+        '201':
+          description: Створено
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Невалідний URL або alias
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Такий alias уже зайнятий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    get:
+      operationId: listLinks
+      summary: Список усіх посилань
+      responses:
+        '200':
+          description: Усі посилання
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Link'
+
+  /api/links/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+
+    get:
+      operationId: getLink
+      summary: Інформація про одне посилання
+      responses:
+        '200':
+          description: Дані посилання
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '404':
+          description: Не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    patch:
+      operationId: updateLink
+      summary: Змінити оригінальну адресу
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [original_url]
+              properties:
+                original_url:
+                  type: string
+                  examples:
+                    - https://google.com
+      responses:
+        '200':
+          description: Оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Невалідний URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    delete:
+      operationId: deleteLink
+      summary: Видалити посилання
+      responses:
+        '204':
+          description: Видалено
+        '404':
+          description: Не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /r/{code}:
+    get:
+      operationId: followLink
+      summary: Перейти за коротким посиланням
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Редирект на original_url
+          headers:
+            Location:
+              schema:
+                type: string
+        '404':
+          description: Не знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Link:
+      type: object
+      required: [code, original_url, short_url, clicks, created_at]
+      properties:
+        code:
+          type: string
+          examples:
+            - rick
+        original_url:
+          type: string
+          examples:
+            - https://youtube.com/watch?v=dQw4w9WgXcQ
+        short_url:
+          type: string
+          examples:
+            - http://localhost:3000/r/rick
+        clicks:
+          type: integer
+          examples:
+            - 0
+        created_at:
+          type: string
+          examples:
+            - '2026-12-01T18:00:00Z'
+
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          examples:
+            - NOT_FOUND
+        message:
+          type: string
+          examples:
+            - Посилання не знайдено
+  
