@@ -10,7 +10,7 @@ import {
 
 const router = Router();
 
-const notFound = (res) =>
+const notFound = (res) => 
 	res.status(404).json({ error: 'NOT_FOUND', message: 'Посилання не знайдено' });
 
 const insertLink = (code, url) =>
@@ -19,7 +19,6 @@ const insertLink = (code, url) =>
 		[code, url]
 	);
 
-// POST /api/links
 router.post('/', async (req, res, next) => {
 	const { original_url, alias } = req.body;
 
@@ -72,7 +71,6 @@ router.post('/', async (req, res, next) => {
 	}
 });
 
-// GET /api/links
 router.get('/', async (req, res, next) => {
 	try {
 		const rows = await db.any('SELECT * FROM links ORDER BY created_at DESC');
@@ -82,12 +80,45 @@ router.get('/', async (req, res, next) => {
 	}
 });
 
-// GET /api/links/:code
+
 router.get('/:code', async (req, res, next) => {
 	try {
 		const row = await db.oneOrNone('SELECT * FROM links WHERE code = $1', [req.params.code]);
 		if (!row) return notFound(res);
 		return res.json(formatlink(row, req));
+	} catch (err) {
+		next(err);
+	}
+});
+
+
+router.patch('/:code', async (req, res, next) => {
+	const { original_url } = req.body;
+
+	if (!isValidUrl(original_url)) {
+		return res.status(400).json({
+			error: 'INVALID_URL',
+			message: 'Невалідний URL (потрібен http або https)'
+		});
+	}
+
+	try {
+		const row = await db.oneOrNone(
+			'UPDATE links SET original_url = $1 WHERE code = $2 RETURNING *',
+			[original_url, req.params.code]
+		);
+		if (!row) return notFound(res);
+		return res.json(formatlink(row, req));
+	} catch (err) {
+		next(err);
+	}
+});
+
+router.delete('/:code', async (req, res, next) => {
+	try {
+		const result = await db.result('DELETE FROM links WHERE code = $1', [req.params.code]);
+		if (result.rowCount === 0) return notFound(res);
+		return res.status(204).end();
 	} catch (err) {
 		next(err);
 	}
